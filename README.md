@@ -4,6 +4,33 @@ Pure pixel color extraction from wallpaper. No synthesis, no centroid, no genera
 
 ---
 
+# Preview
+
+<table>
+  <tr>
+    <td><img src="results/wallpaper.jpg" width="300"/></td>
+    <td><img src="results/wallpaper1.jpg" width="300"/></td>
+    <td><img src="results/wallpaper2.jpg" width="300"/></td>
+  </tr>
+  <tr>
+    <td><img src="results/wallpaper_warnaza_preview.png" width="300"/></td>
+    <td><img src="results/wallpaper1_warnaza_preview.png" width="300"/></td>
+    <td><img src="results/wallpaper2_warnaza_preview.png" width="300"/></td>
+  </tr>
+  <tr>
+    <td><img src="results/wallpaper3.jpg" width="300"/></td>
+    <td><img src="results/wallpaper4.png" width="300"/></td>
+    <td><img src="results/wallpaper5.jpeg" width="300"/></td>
+  </tr>
+  <tr>
+    <td><img src="results/wallpaper3_warnaza_preview.png" width="300"/></td>
+    <td><img src="results/wallpaper4_warnaza_preview.png" width="300"/></td>
+    <td><img src="results/wallpaper5_warnaza_preview.png" width="300"/></td>
+  </tr>
+</table>
+
+---
+
 ## What it does
 
 Warnaza reads your wallpaper, counts every pixel, and extracts 32 colors sorted from darkest to lightest — split across three zones: `dark`, `mid`, and `light`. It then exports them as CSS variables, shell variables, and JSON so you can use them anywhere in your rice.
@@ -48,13 +75,13 @@ python warnaza.py wallpaper.jpg --no-cache
 
 ## Output
 
-| File | Location | Description |
-|---|---|---|
-| `*_warnaza.json` | `~/.config/warnaza/output/` | Full palette with all metadata |
-| `*_warnaza.css` | `~/.config/warnaza/output/` | CSS custom properties |
-| `*_warnaza.sh` | `~/.config/warnaza/output/` | Shell variables, sourceable |
-| `*_warnaza_preview.png` | `~/.config/warnaza/sample/` | Visual swatch |
-| Applied templates | `~/.cache/warnaza/` | Results of template processing |
+| File                    | Location                    | Description                    |
+| ----------------------- | --------------------------- | ------------------------------ |
+| `*_warnaza.json`        | `~/.config/warnaza/output/` | Full palette with all metadata |
+| `*_warnaza.css`         | `~/.config/warnaza/output/` | CSS custom properties          |
+| `*_warnaza.sh`          | `~/.config/warnaza/output/` | Shell variables, sourceable    |
+| `*_warnaza_preview.png` | `~/.config/warnaza/sample/` | Visual swatch                  |
+| Applied templates       | `~/.cache/warnaza/`         | Results of template processing |
 
 ---
 
@@ -71,13 +98,15 @@ light0 light1 light2 ...  light9    (10 colors — zone boundary to lightest)
 `dark0` is always the darkest color. `light9` is always the lightest.
 
 **In CSS:**
+
 ```css
 background: var(--warnaza-dark0);
-color:       var(--warnaza-light9);
-border:      1px solid var(--warnaza-mid5);
+color: var(--warnaza-light9);
+border: 1px solid var(--warnaza-mid5);
 ```
 
 **In shell:**
+
 ```bash
 source ~/.config/warnaza/output/wallpaper_warnaza.sh
 
@@ -88,6 +117,7 @@ echo $WARNAZA_MODE           # dark
 ```
 
 **In JSON:**
+
 ```json
 {
   "dark0": { "hex": "#0a0a0f", "rgb": "10,10,15", "hypr": "rgba(0a0a0fff)", "luminance": 0.3 },
@@ -106,16 +136,17 @@ Place your `.template` files in `~/.config/warnaza/templates/`. Warnaza will pro
 
 **Available placeholders:**
 
-| Placeholder | Example output |
-|---|---|
-| `{{dark0}}` | `#0a0a0f` |
-| `{{dark0_rgb}}` | `10,10,15` |
-| `{{dark0_hypr}}` | `rgba(0a0a0fff)` |
-| `{{dark0}} ` ... ` {{mid5}}` ... `{{light9}}` | same formats |
-| `{{warnaza_mode}}` | `dark` or `light` |
-| `{{wallpaper_path}}` | `/home/user/walls/forest.jpg` |
+| Placeholder                                   | Example output                |
+| --------------------------------------------- | ----------------------------- |
+| `{{dark0}}`                                   | `#0a0a0f`                     |
+| `{{dark0_rgb}}`                               | `10,10,15`                    |
+| `{{dark0_hypr}}`                              | `rgba(0a0a0fff)`              |
+| `{{dark0}} ` ... ` {{mid5}}` ... `{{light9}}` | same formats                  |
+| `{{warnaza_mode}}`                            | `dark` or `light`             |
+| `{{wallpaper_path}}`                          | `/home/user/walls/forest.jpg` |
 
 **Example — Kitty colors:**
+
 ```
 # ~/.config/warnaza/templates/kitty-colors.conf.template
 
@@ -260,9 +291,9 @@ Use `--no-cache` to force a fresh extraction.
 1. Resize wallpaper to 200×200 (speed)
 2. Round each pixel's RGB to nearest multiple of `bin_size`
 3. Count frequency of every unique color
-4. Split into 3 luminance zones (dark / mid / light) using CIELAB L*
+4. Split into 3 luminance zones (dark / mid / light) using CIELAB L\*
 5. From each zone, pick the most frequent colors — skipping any that are too similar to the previous pick (`delta_min`)
-6. Sort final 32 colors dark → light by L*
+6. Sort final 32 colors dark → light by L\*
 7. Export and apply
 
 No k-means. No centroid. No synthesis. If a color is in the output, it was in your wallpaper.
