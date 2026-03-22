@@ -8,24 +8,28 @@ Pure pixel color extraction from wallpaper. No synthesis, no centroid, no genera
 
 <table>
   <tr>
-    <td><img src="results/wallpaper.jpg" width="300"/></td>
-    <td><img src="results/wallpaper1.jpg" width="300"/></td>
-    <td><img src="results/wallpaper2.jpg" width="300"/></td>
+    <td><img src="results/wallpaper.jpg" width="400"/></td>
+    <td><img src="results/wallpaper1.jpg" width="400"/></td>
   </tr>
   <tr>
-    <td><img src="results/wallpaper_warnaza_preview.png" width="300"/></td>
-    <td><img src="results/wallpaper1_warnaza_preview.png" width="300"/></td>
-    <td><img src="results/wallpaper2_warnaza_preview.png" width="300"/></td>
+    <td><img src="results/wallpaper_warnaza_preview.png" width="400"/></td>
+    <td><img src="results/wallpaper1_warnaza_preview.png" width="400"/></td>
   </tr>
   <tr>
-    <td><img src="results/wallpaper3.jpg" width="300"/></td>
-    <td><img src="results/wallpaper4.png" width="300"/></td>
-    <td><img src="results/wallpaper5.jpeg" width="300"/></td>
+    <td><img src="results/wallpaper2.jpg" width="400"/></td>
+    <td><img src="results/wallpaper3.jpg" width="400"/></td>
   </tr>
   <tr>
-    <td><img src="results/wallpaper3_warnaza_preview.png" width="300"/></td>
-    <td><img src="results/wallpaper4_warnaza_preview.png" width="300"/></td>
-    <td><img src="results/wallpaper5_warnaza_preview.png" width="300"/></td>
+    <td><img src="results/wallpaper2_warnaza_preview.png" width="400"/></td>
+    <td><img src="results/wallpaper3_warnaza_preview.png" width="400"/></td>
+  </tr>
+  <tr>
+    <td><img src="results/wallpaper4.png" width="400"/></td>
+    <td><img src="results/wallpaper5.jpeg" width="400"/></td>
+  </tr>
+  <tr>
+    <td><img src="results/wallpaper4_warnaza_preview.png" width="400"/></td>
+    <td><img src="results/wallpaper5_warnaza_preview.png" width="400"/></td>
   </tr>
 </table>
 
