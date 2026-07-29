@@ -13,6 +13,7 @@ setup(
     },
     install_requires=[
         "Pillow",
+        "numpy",
     ],
     entry_points={
         "console_scripts": [

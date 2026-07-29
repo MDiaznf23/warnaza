@@ -31,8 +31,10 @@ import subprocess
 import shutil
 from pathlib import Path
 from collections import Counter
+from functools import lru_cache
 
 from PIL import Image
+import numpy as np
 
 # Constants
 
@@ -121,7 +123,7 @@ def load_config() -> configparser.ConfigParser:
 
 # Color Math
 
-
+@lru_cache(maxsize=None)
 def rgb_to_lab(r: int, g: int, b: int) -> tuple[float, float, float]:
     """Convert sRGB (0-255) to CIELAB (L*, a*, b*)."""
     r_, g_, b_ = r / 255.0, g / 255.0, b / 255.0
@@ -241,16 +243,6 @@ def load_from_cache(stem: str, output_dir: Path) -> list[dict] | None:
 
 # Extraction Core
 
-
-def bin_pixel(
-    r: int, g: int, b: int, bin_size: int = DEFAULT_BIN_SIZE
-) -> tuple[int, int, int]:
-    def snap(c):
-        return min(255, round(c / bin_size) * bin_size)
-
-    return snap(r), snap(g), snap(b)
-
-
 def extract_pixels(image_path: str, bin_size: int = DEFAULT_BIN_SIZE) -> Counter:
     """Open image, resize, bin every pixel, return frequency counter."""
     img = Image.open(image_path).convert("RGBA")
@@ -260,9 +252,15 @@ def extract_pixels(image_path: str, bin_size: int = DEFAULT_BIN_SIZE) -> Counter
     bg.paste(img, mask=img.split()[3])
     img = bg.convert("RGB")
 
+    arr = np.asarray(img, dtype=np.float32)
+    binned = np.minimum(255, np.round(arr / bin_size) * bin_size).astype(np.int64)
+    flat = binned.reshape(-1, 3)
+    keys = flat[:, 0] * 65536 + flat[:, 1] * 256 + flat[:, 2]
+    uniq, counts = np.unique(keys, return_counts=True)
+
     counter = Counter()
-    for r, g, b in img.get_flattened_data():
-        counter[bin_pixel(r, g, b, bin_size)] += 1
+    for k, c in zip(uniq.tolist(), counts.tolist()):
+        counter[(k >> 16, (k >> 8) & 255, k & 255)] = c
 
     return counter
 

@@ -1,6 +1,6 @@
 # Warnaza
 
-Pure pixel color extraction from wallpaper. No synthesis, no centroid, no generation — only colors that literally exist in your image.
+Pure pixel color extraction from wallpaper. No synthesis, no centroid, no generation, only colors that literally exist in your image.
 
 ---
 
@@ -30,6 +30,14 @@ Pure pixel color extraction from wallpaper. No synthesis, no centroid, no genera
   <tr>
     <td><img src="results/wallpaper4_warnaza_preview.png" width="400"/></td>
     <td><img src="results/wallpaper5_warnaza_preview.png" width="400"/></td>
+  </tr>
+  <tr>
+    <td><img src="results/wallpaper6.png" width="400"/></td>
+    <td><img src="results/wallpaper7.jpeg" width="400"/></td>
+  </tr>
+  <tr>
+    <td><img src="results/wallpaper6_warnaza_preview.png" width="400"/></td>
+    <td><img src="results/wallpaper7_warnaza_preview.png" width="400"/></td>
   </tr>
 </table>
 
