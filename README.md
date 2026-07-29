@@ -33,7 +33,7 @@ Pure pixel color extraction from wallpaper. No synthesis, no centroid, no genera
   </tr>
   <tr>
     <td><img src="results/wallpaper6.png" width="400"/></td>
-    <td><img src="results/wallpaper7.jpeg" width="400"/></td>
+    <td><img src="results/wallpaper7.png" width="400"/></td>
   </tr>
   <tr>
     <td><img src="results/wallpaper6_warnaza_preview.png" width="400"/></td>
