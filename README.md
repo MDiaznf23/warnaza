@@ -8,36 +8,36 @@ Pure pixel color extraction from wallpaper. No synthesis, no centroid, no genera
 
 <table>
   <tr>
-    <td><img src="results/wallpaper.jpg" width="400"/></td>
-    <td><img src="results/wallpaper1.jpg" width="400"/></td>
+    <td><img src="https://raw.githubusercontent.com/MDiaznf23/warnaza/master/results/wallpaper.jpg" width="400"/></td>
+    <td><img src="https://raw.githubusercontent.com/MDiaznf23/warnaza/master/results/wallpaper1.jpg" width="400"/></td>
   </tr>
   <tr>
-    <td><img src="results/wallpaper_warnaza_preview.png" width="400"/></td>
-    <td><img src="results/wallpaper1_warnaza_preview.png" width="400"/></td>
+    <td><img src="https://raw.githubusercontent.com/MDiaznf23/warnaza/master/results/wallpaper_warnaza_preview.png" width="400"/></td>
+    <td><img src="https://raw.githubusercontent.com/MDiaznf23/warnaza/master/results/wallpaper1_warnaza_preview.png" width="400"/></td>
   </tr>
   <tr>
-    <td><img src="results/wallpaper2.jpg" width="400"/></td>
-    <td><img src="results/wallpaper3.jpg" width="400"/></td>
+    <td><img src="https://raw.githubusercontent.com/MDiaznf23/warnaza/master/results/wallpaper2.jpg" width="400"/></td>
+    <td><img src="https://raw.githubusercontent.com/MDiaznf23/warnaza/master/results/wallpaper3.jpg" width="400"/></td>
   </tr>
   <tr>
-    <td><img src="results/wallpaper2_warnaza_preview.png" width="400"/></td>
-    <td><img src="results/wallpaper3_warnaza_preview.png" width="400"/></td>
+    <td><img src="https://raw.githubusercontent.com/MDiaznf23/warnaza/master/results/wallpaper2_warnaza_preview.png" width="400"/></td>
+    <td><img src="https://raw.githubusercontent.com/MDiaznf23/warnaza/master/results/wallpaper3_warnaza_preview.png" width="400"/></td>
   </tr>
   <tr>
-    <td><img src="results/wallpaper4.png" width="400"/></td>
-    <td><img src="results/wallpaper5.jpeg" width="400"/></td>
+    <td><img src="https://raw.githubusercontent.com/MDiaznf23/warnaza/master/results/wallpaper4.png" width="400"/></td>
+    <td><img src="https://raw.githubusercontent.com/MDiaznf23/warnaza/master/results/wallpaper5.jpeg" width="400"/></td>
   </tr>
   <tr>
-    <td><img src="results/wallpaper4_warnaza_preview.png" width="400"/></td>
-    <td><img src="results/wallpaper5_warnaza_preview.png" width="400"/></td>
+    <td><img src="https://raw.githubusercontent.com/MDiaznf23/warnaza/master/results/wallpaper4_warnaza_preview.png" width="400"/></td>
+    <td><img src="https://raw.githubusercontent.com/MDiaznf23/warnaza/master/results/wallpaper5_warnaza_preview.png" width="400"/></td>
   </tr>
   <tr>
-    <td><img src="results/wallpaper6.png" width="400"/></td>
-    <td><img src="results/wallpaper7.png" width="400"/></td>
+    <td><img src="https://raw.githubusercontent.com/MDiaznf23/warnaza/master/results/wallpaper6.png" width="400"/></td>
+    <td><img src="https://raw.githubusercontent.com/MDiaznf23/warnaza/master/results/wallpaper7.png" width="400"/></td>
   </tr>
   <tr>
-    <td><img src="results/wallpaper6_warnaza_preview.png" width="400"/></td>
-    <td><img src="results/wallpaper7_warnaza_preview.png" width="400"/></td>
+    <td><img src="https://raw.githubusercontent.com/MDiaznf23/warnaza/master/results/wallpaper6_warnaza_preview.png" width="400"/></td>
+    <td><img src="https://raw.githubusercontent.com/MDiaznf23/warnaza/master/results/wallpaper7_warnaza_preview.png" width="400"/></td>
   </tr>
 </table>
 

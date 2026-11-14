@@ -33,7 +33,7 @@ from pathlib import Path
 from collections import Counter
 from functools import lru_cache
 
-from PIL import Image
+from PIL import Image, ImageStat
 import numpy as np
 
 # Constants
@@ -45,6 +45,10 @@ ZONE_SLOTS = (11, 11, 10)  # dark0..10, mid0..10, light0..9
 # Defaults (overridable via config)
 DEFAULT_BIN_SIZE = 4
 DEFAULT_DELTA_MIN = 5.0
+
+# Video: GIF sengaja TIDAK di sini — PIL membuka frame pertama GIF dengan cepat,
+# dan awww memutar GIF aslinya.
+VIDEO_EXTS = {".mp4", ".mkv", ".webm", ".mov", ".m4v"}
 
 
 def load_extraction_config(config: configparser.ConfigParser) -> tuple[int, float]:
@@ -205,14 +209,66 @@ def shift_luminance(r: int, g: int, b: int, target_L: float) -> tuple[int, int, 
     return lab_to_rgb(target_L, a, b_lab)
 
 
+# Video support
+
+
+def is_video(path: str) -> bool:
+    return Path(path).suffix.lower() in VIDEO_EXTS
+
+
+def get_still(wallpaper_path: str) -> str:
+    """Path gambar diam untuk wallpaper ini.
+
+    Gambar/GIF dikembalikan apa adanya. Untuk video, satu keyframe diambil
+    dengan ffmpeg (~0.1-0.2s walau 4K) dan di-cache berdasarkan path+mtime+size,
+    jadi video yang sama tidak pernah didekode dua kali.
+    """
+    src = Path(wallpaper_path).expanduser()
+    if not is_video(str(src)):
+        return str(src)
+
+    import hashlib
+
+    st = src.stat()
+    key = hashlib.md5(f"{src.resolve()}|{st.st_mtime_ns}|{st.st_size}".encode())
+    still_dir = Path.home() / ".cache" / "warnaza" / "stills"
+    still_dir.mkdir(parents=True, exist_ok=True)
+    # "_hd": resolusi asli video (dulu 640px -> blur saat jadi wallpaper diam)
+    still = still_dir / f"{src.stem}_{key.hexdigest()[:10]}_hd.jpg"
+
+    if still.exists():
+        print(f"[VIDEO] Using cached frame: {still.name}")
+        return str(still)
+
+    # -skip_frame nokey : hanya decode keyframe (tanpa decode frame P/B)
+    # -ss sebelum -i    : seek cepat; detik ke-2 menghindari frame hitam/fade-in
+    def grab(ss: int) -> bool:
+        r = subprocess.run(
+            [
+                "ffmpeg", "-loglevel", "error", "-y",
+                "-skip_frame", "nokey", "-ss", str(ss), "-i", str(src),
+                "-frames:v", "1", "-an", "-sn",
+                "-q:v", "2", str(still),
+            ]
+        )
+        return r.returncode == 0 and still.exists()
+
+    if not (grab(2) or grab(0)):  # video lebih pendek dari 2 detik -> frame pertama
+        raise RuntimeError(f"ffmpeg gagal mengambil frame dari {src}")
+    print(f"[VIDEO] Extracted frame: {still.name}")
+    return str(still)
+
+
 # Brightness Detection
 
 
 def detect_mode(wallpaper_path: str, threshold: int = 128) -> str:
     """Detect if wallpaper is dark or light based on average brightness."""
-    img = Image.open(wallpaper_path).convert("L")
-    pixels = list(img.get_flattened_data())
-    avg = sum(p[0] if isinstance(p, tuple) else p for p in pixels) / len(pixels)
+    img = Image.open(wallpaper_path)
+    img.draft("L", (256, 256))  # JPEG: decode langsung dalam ukuran kecil
+    img = img.convert("L")
+    img.thumbnail((256, 256))
+    avg = ImageStat.Stat(img).mean[0]
     mode = "dark" if avg < threshold else "light"
     print(f"[MODE]  avg brightness={avg:.1f}, threshold={threshold} → {mode}")
     return mode
@@ -221,12 +277,17 @@ def detect_mode(wallpaper_path: str, threshold: int = 128) -> str:
 # Cache
 
 
-def load_from_cache(stem: str, output_dir: Path) -> list[dict] | None:
+def scheme_path(output_dir: Path, stem: str, mode: str, ext: str = "json") -> Path:
+    """Path output/cache. Mode ikut di nama file supaya dark & light tidak bentrok."""
+    return output_dir / f"{stem}_{mode}_warnaza.{ext}"
+
+
+def load_from_cache(stem: str, mode: str, output_dir: Path):
     """
     Load palette from existing JSON in output_dir if available.
-    Returns palette list if cache hit, None if cache miss.
+    Returns (palette, mode, bin_size) if cache hit, None if cache miss.
     """
-    cache_path = output_dir / f"{stem}_warnaza.json"
+    cache_path = scheme_path(output_dir, stem, mode)
     if not cache_path.exists():
         return None
 
@@ -243,9 +304,17 @@ def load_from_cache(stem: str, output_dir: Path) -> list[dict] | None:
 
 # Extraction Core
 
-def extract_pixels(image_path: str, bin_size: int = DEFAULT_BIN_SIZE) -> Counter:
-    """Open image, resize, bin every pixel, return frequency counter."""
-    img = Image.open(image_path).convert("RGBA")
+def extract_pixels(
+    image_path: str, bin_size: int = DEFAULT_BIN_SIZE, fast: bool = False
+) -> Counter:
+    """Open image, resize, bin every pixel, return frequency counter.
+
+    fast=True (frame video resolusi penuh): decode JPEG langsung dalam ukuran kecil.
+    """
+    img = Image.open(image_path)
+    if fast:
+        img.draft("RGB", (RESIZE_RES * 2, RESIZE_RES * 2))
+    img = img.convert("RGBA")
     img = img.resize((RESIZE_RES, RESIZE_RES), Image.LANCZOS)
 
     bg = Image.new("RGBA", img.size, (0, 0, 0, 255))
@@ -667,7 +736,7 @@ def apply_xresources(config: configparser.ConfigParser):
         print(f"[XRES]  No colors.Xresources found (add template to generate it)")
 
 
-def create_symlink(wallpaper_path: str):
+def create_symlink(wallpaper_path: str, still_path: str | None = None):
     """Create symlink to current wallpaper in ~/.config/warnaza."""
     config_dir = Path.home() / ".config" / "warnaza"
     config_dir.mkdir(parents=True, exist_ok=True)
@@ -679,12 +748,19 @@ def create_symlink(wallpaper_path: str):
     symlink_path.symlink_to(wallpaper)
     print(f"[LINK]  → {symlink_path}")
 
+    # Gambar diam (frame video) untuk rofi/magick dsb.
+    still_link = config_dir / "current_wallpaper_still"
+    if still_link.exists() or still_link.is_symlink():
+        still_link.unlink()
+    still_link.symlink_to(Path(still_path or wallpaper_path).resolve())
+
 
 def run_hook_scripts(
     palette: list[dict],
     mode: str,
     wallpaper_path: str,
     config: configparser.ConfigParser,
+    still_path: str | None = None,
 ):
     """Run external hook scripts with color env vars."""
     if not config.getboolean("Hook.Scripts", "enabled", fallback=False):
@@ -703,6 +779,8 @@ def run_hook_scripts(
     env = os.environ.copy()
     env["WARNAZA_MODE"] = mode
     env["WARNAZA_WALLPAPER"] = str(Path(wallpaper_path).resolve())
+    # Gambar diam (frame untuk video) — untuk tool yang tidak bisa baca video
+    env["WARNAZA_WALLPAPER_STILL"] = str(Path(still_path or wallpaper_path).resolve())
     for entry in palette:
         n = entry["name"].upper()
         env[f"WARNAZA_{n}"] = entry["hex"]
@@ -714,7 +792,13 @@ def run_hook_scripts(
         script = scripts_dir / script_name
         if script.exists():
             try:
-                subprocess.run(["bash", str(script)], env=env, check=True)
+                subprocess.run(
+                    ["bash", str(script)],
+                    env=env,
+                    check=True,
+                    stdin=subprocess.DEVNULL,
+                    timeout=15,  # hook yang tidak pernah selesai tidak boleh menggantung CLI
+                )
                 print(f"✓ {script_name}")
             except Exception as e:
                 print(f"✗ {script_name}: {e}")
@@ -801,30 +885,31 @@ def main():
 
     stem = Path(wallpaper).stem
 
+    # Video -> satu frame diam (cache). Gambar/GIF: path asli.
+    # Semua analisis warna memakai `source_img`, tidak pernah membuka video langsung.
+    source_img = get_still(wallpaper)
+
     # Load extraction params
     bin_size, delta_min = load_extraction_config(config)
 
+    # Tentukan mode DULU (murah: gambar kecil), karena cache dipisah per mode
+    mode_override = args.mode or config.get("General", "mode", fallback="auto")
+    if mode_override == "auto":
+        threshold = int(config.get("General", "brightness_threshold", fallback="128"))
+        mode = detect_mode(source_img, threshold)
+    else:
+        mode = mode_override
+
     # Try cache first (unless --no-cache)
     palette = None
-    mode = None
 
     if not args.no_cache:
-        cached = load_from_cache(stem, output_dir)
+        cached = load_from_cache(stem, mode, output_dir)
         if cached is not None:
             palette, mode, bin_size = cached
 
     # Cache miss — run full extraction
     if palette is None:
-        # Resolve mode
-        mode_override = args.mode or config.get("General", "mode", fallback="auto")
-        if mode_override == "auto":
-            threshold = int(
-                config.get("General", "brightness_threshold", fallback="128")
-            )
-            mode = detect_mode(wallpaper, threshold)
-        else:
-            mode = mode_override
-
         print(f"\nWarnaza extracting: {Path(wallpaper).name}")
         print(f"mode={mode}, operation={operation_mode}")
         print(
@@ -834,7 +919,7 @@ def main():
             f"zones: {ZONE_SLOTS[0]} dark / {ZONE_SLOTS[1]} mid / {ZONE_SLOTS[2]} light, delta_min={delta_min}\n"
         )
 
-        counter = extract_pixels(wallpaper, bin_size)
+        counter = extract_pixels(source_img, bin_size, fast=is_video(wallpaper))
         print(f"unique binned colors: {len(counter)}")
 
         colors = pick_colors(counter, ZONE_SLOTS, delta_min)
@@ -852,17 +937,13 @@ def main():
         print()
 
     else:
-        # Cache hit — mode override still respected if explicitly passed
-        if args.mode and args.mode != "auto":
-            mode = args.mode
-            print(f"[MODE]  Overridden by CLI: {mode}")
         print(f"mode={mode}, operation={operation_mode}\n")
 
     # Always export — timestamp always updated regardless cache hit or miss
-    export_json(palette, wallpaper, mode, output_dir / f"{stem}_warnaza.json", bin_size)
-    export_css(palette, mode, output_dir / f"{stem}_warnaza.css")
+    export_json(palette, wallpaper, mode, scheme_path(output_dir, stem, mode), bin_size)
+    export_css(palette, mode, scheme_path(output_dir, stem, mode, "css"))
     if not args.no_shell:
-        export_shell(palette, mode, output_dir / f"{stem}_warnaza.sh")
+        export_shell(palette, mode, scheme_path(output_dir, stem, mode, "sh"))
     if args.preview or config.getboolean("Features", "generate_preview", fallback=True):
         export_preview(palette, sample_dir / f"{stem}_warnaza_preview.png")
 
@@ -880,9 +961,9 @@ def main():
         if config.getboolean("Features", "apply_xresources", fallback=True):
             apply_xresources(config)
         if config.getboolean("Features", "create_symlink", fallback=True):
-            create_symlink(wallpaper)
+            create_symlink(wallpaper, source_img)
 
-        run_hook_scripts(palette, mode, wallpaper, config)
+        run_hook_scripts(palette, mode, wallpaper, config, source_img)
 
         if config.getboolean("Features", "run_post_script", fallback=True):
             run_post_script(config)
